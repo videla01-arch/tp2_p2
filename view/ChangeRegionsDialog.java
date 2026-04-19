@@ -16,8 +16,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.table.DefaultTableModel;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import simulator.control.Controller;
@@ -57,9 +59,15 @@ class ChangeRegionsDialog extends JDialog implements EcoSysObserver {
         mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
         setContentPane(mainPanel);
 
-        // panel de ayuda 
+        // panel de ayuda (ajustes para que no se corte)
+        JTextArea helpText = new JTextArea("Select a region type, the rows/cols interval, and provide values for the parameters in the Value column (default values are used for parameters with no value).");
+        helpText.setLineWrap(true);
+        helpText.setWrapStyleWord(true);
+        helpText.setEditable(false);
+        helpText.setBackground(mainPanel.getBackground());
+        helpText.setPreferredSize(new Dimension(650, 40));
         JPanel helpPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        helpPanel.add(new JLabel("Select a region type, the rows/cols interval, and provide values for the parameters in the Value column (default values are used for parameters with no value)."));
+        helpPanel.add(helpText);
         mainPanel.add(helpPanel);
 
         // panel de la tabla de parametros
@@ -79,7 +87,6 @@ class ChangeRegionsDialog extends JDialog implements EcoSysObserver {
         // panel de seleccion de tipo de region y rangos
         JPanel selectionPanel = new JPanel();
         selectionPanel.setLayout(new BoxLayout(selectionPanel, BoxLayout.Y_AXIS));
-        selectionPanel.setBorder(BorderFactory.createTitledBorder("Region selection"));
 
         // combobox de tipo de region
         JPanel typePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -92,20 +99,16 @@ class ChangeRegionsDialog extends JDialog implements EcoSysObserver {
 
         // paneles de rangos
         JPanel rangesPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        // from row
-        rangesPanel.add(new JLabel("From row:"));
+        // filas
+        rangesPanel.add(new JLabel("Row from/to: "));
         fromRowModel = new DefaultComboBoxModel<>();
         rangesPanel.add(new JComboBox<>(fromRowModel));
-        // to row
-        rangesPanel.add(new JLabel("To row:"));
         toRowModel = new DefaultComboBoxModel<>();
         rangesPanel.add(new JComboBox<>(toRowModel));
-        // from col
-        rangesPanel.add(new JLabel("From col:"));
+        // columnas
+        rangesPanel.add(new JLabel("Column from/to: "));
         fromColModel = new DefaultComboBoxModel<>();
         rangesPanel.add(new JComboBox<>(fromColModel));
-        // to col
-        rangesPanel.add(new JLabel("To col:"));
         toColModel = new DefaultComboBoxModel<>();
         rangesPanel.add(new JComboBox<>(toColModel));
         selectionPanel.add(rangesPanel);
@@ -120,15 +123,15 @@ class ChangeRegionsDialog extends JDialog implements EcoSysObserver {
             status = 0;
             setVisible(false);
         });
-        buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
+        buttonPanel.add(okButton);
         mainPanel.add(buttonPanel);
 
         // obtener informacion de regiones desde la factoria 
         regionsInfo = Main.regionsFactory.getInfo();
-        // llenar el combobox de tipos con la descripcion de cada region
+        // llenar el combobox de tipos con el typetag de cada region
         for (JSONObject info : regionsInfo) {
-            regionsModel.addElement(info.getString("desc"));
+            regionsModel.addElement(info.getString("type"));
         }
 
         setPreferredSize(new Dimension(700, 400));
@@ -156,61 +159,56 @@ class ChangeRegionsDialog extends JDialog implements EcoSysObserver {
     // llamado al pulsar OK
     private void bttnOK() {
         try {
-            // 1. obtener el tipo de region seleccionado
             int selectedIdx = regionsCombo.getSelectedIndex();
             if (selectedIdx < 0) throw new IllegalArgumentException("No region type selected");
             String regionType = regionsInfo.get(selectedIdx).getString("type");
 
-            // 2. obtener rangos de filas y columnas
             int rowFrom = Integer.parseInt((String) fromRowModel.getSelectedItem());
             int rowTo   = Integer.parseInt((String) toRowModel.getSelectedItem());
             int colFrom = Integer.parseInt((String) fromColModel.getSelectedItem());
             int colTo   = Integer.parseInt((String) toColModel.getSelectedItem());
 
-            // validar rangos
-            if (rowFrom > rowTo || colFrom > colTo) {
-                throw new IllegalArgumentException("Invalid range: 'from' must be <= 'to'");
-            }
+            if (rowFrom > rowTo || colFrom > colTo)
+                throw new IllegalArgumentException("Invalid range");
 
-            // 3. construir objeto region_data con los valores de la tabla
-            JSONObject regionData = new JSONObject();
+            JSONObject regionData = new JSONObject();// objeto json que guardara los parametros de la region
             for (int i = 0; i < dataTableModel.getRowCount(); i++) {
-                String key = (String) dataTableModel.getValueAt(i, 0);
-                String value = (String) dataTableModel.getValueAt(i, 1);
-                if (value != null && !value.trim().isEmpty()) {
-                    // intentar convertir a numero si es posible
+                String key = (String) dataTableModel.getValueAt(i, 0); // columna Key
+                String value = (String) dataTableModel.getValueAt(i, 1);// columna Value
+                if (value != null && !value.trim().isEmpty()) {// solo si el usuario escribio algo
                     try {
-                        double d = Double.parseDouble(value);
-                        regionData.put(key, d);
+                        double d = Double.parseDouble(value); // intentar convertir a numero
+                        regionData.put(key, d); // si funciona guardar como numero
                     } catch (NumberFormatException e) {
-                        regionData.put(key, value);
+                        regionData.put(key, value); // si no guardar como texto y saltara error en el builder
                     }
                 }
             }
 
-            // 4. construir JSON final segun el enunciado
             JSONObject spec = new JSONObject();
             spec.put("type", regionType);
-            if (regionData.length() > 0) {
-                spec.put("data", regionData);
-            }
-            JSONObject regionEntry = new JSONObject();
-            regionEntry.put("row", new int[]{rowFrom, rowTo});
-            regionEntry.put("col", new int[]{colFrom, colTo});
-            regionEntry.put("spec", spec);
-            JSONObject root = new JSONObject();
-            root.put("regions", new JSONObject[]{regionEntry});
+            spec.put("data", regionData);   // siempre incluido, aunque esté vacío
 
-            // 5. enviar al controlador
+            JSONObject regionEntry = new JSONObject();
+            regionEntry.put("row", new JSONArray(new int[]{rowFrom, rowTo}));
+            regionEntry.put("col", new JSONArray(new int[]{colFrom, colTo}));
+            regionEntry.put("spec", spec);
+
+            // Crear JSONArray correctamente
+            JSONArray regionsArray = new JSONArray();
+            regionsArray.put(regionEntry);
+
+            JSONObject root = new JSONObject();
+            root.put("regions", regionsArray);
+
             ctrl.setRegions(root);
-            status = 1;
             setVisible(false);
         } catch (Exception e) {
             ViewUtils.showErrorMsg(this, "Error changing regions: " + e.getMessage());
         }
     }
 
-    // actualiza los combobox de coordenadas con los valores actuales del mapa
+    // actualiza los combobox de coordenadas con los valores actuales del mapa por si se carga una config distinta
     private void updateRanges(MapInfo map) {
         if (map == null) return;
         fromRowModel.removeAllElements();
@@ -228,18 +226,18 @@ class ChangeRegionsDialog extends JDialog implements EcoSysObserver {
             fromColModel.addElement(s);
             toColModel.addElement(s);
         }
-        // seleccionar rango completo por defecto
+       
         if (map.getRows() > 0) {
             fromRowModel.setSelectedItem("0");
-            toRowModel.setSelectedItem(String.valueOf(map.getRows() - 1));
+            toRowModel.setSelectedItem("0");
         }
         if (map.getCols() > 0) {
             fromColModel.setSelectedItem("0");
-            toColModel.setSelectedItem(String.valueOf(map.getCols() - 1));
+            toColModel.setSelectedItem("0");
         }
     }
 
-    public void open(Frame parent) {
+    public void open(Frame parent) {//coloca la ventana centrada respecto al padre
         setLocation(
             parent.getLocation().x + parent.getWidth() / 2 - getWidth() / 2,
             parent.getLocation().y + parent.getHeight() / 2 - getHeight() / 2);
@@ -247,7 +245,7 @@ class ChangeRegionsDialog extends JDialog implements EcoSysObserver {
         setVisible(true);
     }
 
-    // --- metodos de EcoSysObserver ---
+
     @Override
     public void onRegister(double time, MapInfo map, List<AnimalInfo> animals) {
         updateRanges(map);

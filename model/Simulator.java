@@ -14,7 +14,7 @@ public class Simulator implements JSONable, Observable<EcoSysObserver> {
 	private Factory<Region> regionsFactory;
 	private RegionManager regionManager;
 	private List<Animal> animals;
-	private List<EcoSysObserver> observers;
+	private List<EcoSysObserver> observers;//lista de observers(objetos que quieren recibir notificaciones al haber cambios en la simulacion) 
 	private double time;
 
 	public Simulator(int cols, int rows, int width, int height, Factory<Animal> animalsFactory,
@@ -102,7 +102,7 @@ public class Simulator implements JSONable, Observable<EcoSysObserver> {
 		return json;
 	}
 	
-	public void reset(int cols, int rows, int width, int height) {
+	public void reset(int cols, int rows, int width, int height) { //creamos nueva lista de animales, el tiempo a cero, nueva regionmngr y notificamos del reset
 		this.animals = new ArrayList<>();
 		this.time = 0.0;
 		this.regionManager = new RegionManager(cols, rows, width, height);
@@ -110,7 +110,7 @@ public class Simulator implements JSONable, Observable<EcoSysObserver> {
 	
 	}
 	
-	public void addObserver(EcoSysObserver o) {
+	public void addObserver(EcoSysObserver o) {//añadimos oberver si no existe ya y lo notificamos
 		if(!observers.contains(o)) {
 			
 			observers.add(o);

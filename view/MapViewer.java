@@ -31,7 +31,7 @@ public class MapViewer extends AbstractMapViewer {
 	volatile private Collection<AnimalInfo> objs;
 	volatile private Double time;
 
-	private static class SpeciesInfo {
+	private static class SpeciesInfo {//guarda info de cada especie (necesario para no tener que modificar en caso de añadir nuevas)
 		private Integer count;
 		private Color color;
 
@@ -41,7 +41,7 @@ public class MapViewer extends AbstractMapViewer {
 		}
 	}
 
-	Map<String, SpeciesInfo> kindsInfo = new HashMap<>();
+	Map<String, SpeciesInfo> kindsInfo = new HashMap<>();//mapa para asociar codigo genetico con la info
 
 	private Font textFont = new Font("Arial", Font.BOLD, 12);
 	private boolean showHelp;
@@ -124,73 +124,73 @@ public class MapViewer extends AbstractMapViewer {
 
 	private void drawObjects(Graphics2D g, Collection<AnimalInfo> animals, Double time) {
 
-		// dibujar grid de regiones
-		g.setColor(Color.LIGHT_GRAY);
-		for (int i = 1; i < cols; i++) {
-			int x = i * rWidth;
-			g.drawLine(x, 0, x, height);
-		}
-		for (int i = 1; i < rows; i++) {
-			int y = i * rHeight;
-			g.drawLine(0, y, width, y);
-		}
+	    // dibujar grid de regiones
+	    g.setColor(Color.LIGHT_GRAY);
+	    for (int i = 1; i < cols; i++) {
+	        int x = i * rWidth;
+	        g.drawLine(x, 0, x, height);
+	    }
+	    for (int i = 1; i < rows; i++) {
+	        int y = i * rHeight;
+	        g.drawLine(0, y, width, y);
+	    }
 
-		for (AnimalInfo a : animals) {
-			if (!visible(a))
-				continue;
+	    for (AnimalInfo a : animals) {
+	        if (!visible(a))
+	            continue;
 
-			SpeciesInfo speciesInfo = kindsInfo.get(a.getGeneticCode());
+	        SpeciesInfo speciesInfo = kindsInfo.get(a.getGeneticCode());
 
-			// si es primera vez que vemos esta especie, crear su informacion con color
-			if (speciesInfo == null) {
-				Color col = ViewUtils.getColor(a.getGeneticCode());
-				speciesInfo = new SpeciesInfo(col);
-				kindsInfo.put(a.getGeneticCode(), speciesInfo);
-			}
+	        // si es primera vez que vemos esta especie, crear su informacion con color
+	        if (speciesInfo == null) {
+	            Color col = ViewUtils.getColor(a.getGeneticCode());
+	            speciesInfo = new SpeciesInfo(col);
+	            kindsInfo.put(a.getGeneticCode(), speciesInfo);
+	        }
 
-			// incrementar contador de la especie para mostrarlo al final
-			speciesInfo.count++;
+	        // incrementar contador de la especie para mostrarlo al final
+	        speciesInfo.count++;
 
-			// dibujar animal: tamaño relativo a la edad, centrado en su posicion
-			int x = (int) a.getPosition().getX();
-			int y = (int) a.getPosition().getY();
-			int size = (int) (a.getAge() / 2 + 2);
-			g.setColor(speciesInfo.color);
-			g.fillRoundRect(x - size / 2, y - size / 2, size, size, size / 2, size / 2);
-		}
+	        // dibujar animal: tamaño relativo a la edad, centrado en su posicion
+	        int x = (int) a.getPosition().getX();
+	        int y = (int) a.getPosition().getY();
+	        int size = (int) (a.getAge() / 2 + 2);
+	        g.setColor(speciesInfo.color);
+	        g.fillRoundRect(x - size / 2, y - size / 2, size, size, size / 2, size / 2);
+	    }
 
-		// etiqueta del estado visible (si no es null)
-		if (currentState != null) {
-			g.setColor(Color.BLACK);
-			String stateText = "State: " + currentState.toString();
-			FontMetrics fm = g.getFontMetrics();
-			int sw = fm.stringWidth(stateText);
-			g.drawString(stateText, width - sw - 10, 20);
-		}
+	    // dibujar informacion de todas las especies (color, nombre y contador)
+	    int y = height - 20;
+	    for (Entry<String, SpeciesInfo> e : kindsInfo.entrySet()) {
+	        String species = e.getKey();
+	        SpeciesInfo info = e.getValue();
+	        g.setColor(info.color);
+	        g.fillRect(10, y - 12, 10, 10);
+	        g.setColor(Color.BLACK);
+	        g.drawString(species + ": " + info.count, 25, y);
+	        y -= 15;
+	    }
 
-		// etiqueta del tiempo con 3 decimales
-		if (time != null) {
-			g.setColor(Color.BLACK);
-			String timeText = String.format("Time: %.3f", time);
-			FontMetrics fm = g.getFontMetrics();
-			int sw = fm.stringWidth(timeText);
-			int yPos = (currentState != null) ? 35 : 20;
-			g.drawString(timeText, width - sw - 10, yPos);
-		}
+	    // etiqueta del estado visible (si no es null)
+	    if (currentState != null) {
+	        g.setColor(Color.BLACK);
+	        String stateText = "State: " + currentState.toString();
+	        g.drawString(stateText, 10, y);
+	        y -= 15;
+	    }
 
-		// dibujar informacion de todas las especies (color, nombre y contador)
-		int y = height - 20;
-		for (Entry<String, SpeciesInfo> e : kindsInfo.entrySet()) {
-			String species = e.getKey();
-			SpeciesInfo info = e.getValue();
-			g.setColor(info.color);
-			g.fillRect(10, y - 12, 10, 10);
-			g.setColor(Color.BLACK);
-			g.drawString(species + ": " + info.count, 25, y);
-			y -= 15;
-			// resetear contador para el proximo frame
-			info.count = 0;
-		}
+	    // etiqueta del tiempo con 3 decimales
+	    if (time != null) {
+	        g.setColor(Color.BLACK);
+	        String timeText = String.format("Time: %.3f", time);
+	        g.drawString(timeText, 10, y);
+	        y -= 15;
+	    }
+
+	    // resetear contador para el proximo frame
+	    for (Entry<String, SpeciesInfo> e : kindsInfo.entrySet()) {
+	        e.getValue().count = 0;
+	    }
 	}
 
 	void drawStringWithRect(Graphics2D g, int x, int y, String s) {

@@ -58,7 +58,7 @@ class MapWindow extends JFrame implements EcoSysObserver {
         setVisible(true);
     }
 
-    // métodos de EcoSysObserver
+    
     @Override
     public void onRegister(double time, MapInfo map, List<AnimalInfo> animals) {
         SwingUtilities.invokeLater(() -> {

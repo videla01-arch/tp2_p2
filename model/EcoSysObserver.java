@@ -2,7 +2,7 @@ package simulator.model;
 
 import java.util.List;
 
-public interface EcoSysObserver {
+public interface EcoSysObserver {//metodos que llamara el simulator cuando ocurran eventos
 	  void onRegister(double time, MapInfo map, List<AnimalInfo> animals);
 	  void onReset(double time, MapInfo map, List<AnimalInfo> animals);
 	  void onAnimalAdded(double time, MapInfo map, List<AnimalInfo> animals, AnimalInfo a);

@@ -1,6 +1,7 @@
 package simulator.view;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -14,6 +15,7 @@ import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.JToolBar;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 
 import org.json.JSONObject;
@@ -22,7 +24,7 @@ import org.json.JSONTokener;
 import simulator.control.Controller;
 import simulator.launcher.Main;
 
-class ControlPanel extends JPanel {
+class ControlPanel extends JPanel {//barra de botones superior
 
 	  private Controller ctrl;
 	  private ChangeRegionsDialog changeRegionsDialog;
@@ -46,14 +48,11 @@ class ControlPanel extends JPanel {
 	    this.ctrl = ctrl;
 	    initGUI();
 	  }
-	  
-	  private ImageIcon loadIcon(String name) {
-		    return new ImageIcon(Thread.currentThread().getContextClassLoader().getResource("icons/" + name));
-		}
+
 
 	  private void initGUI() {
 	    setLayout(new BorderLayout());
-	    toolBar = new JToolBar();
+	    toolBar = new JToolBar();//componentes en fila
 	    add(toolBar, BorderLayout.PAGE_START);
 
 	    // TODO crear los diferentes botones/atributos y añadirlos a la toolBar.
@@ -63,14 +62,14 @@ class ControlPanel extends JPanel {
 
 	    // Open
 	    openButton = new JButton();
-        openButton.setToolTipText("Open configuration");
+        openButton.setToolTipText("Load an input file into the simulator");//texto que aparece al poner raton encima
         openButton.setIcon(new ImageIcon(getClass().getClassLoader().getResource("icons/open.png")));
         openButton.addActionListener(e -> openFile());
         toolBar.add(openButton);
         toolBar.addSeparator();
         // Viewer
 	    viewerButton = new JButton();
-	    viewerButton.setToolTipText("Open map viewer");
+	    viewerButton.setToolTipText("Map viewer");
 	    viewerButton.setIcon(new ImageIcon(getClass().getClassLoader().getResource("icons/viewer.png")));
 	    viewerButton.addActionListener(e -> new MapWindow(ViewUtils.getWindow(this), ctrl));
 	    toolBar.add(viewerButton);
@@ -83,28 +82,11 @@ class ControlPanel extends JPanel {
 	    regionsButton.addActionListener(e -> changeRegionsDialog.open(ViewUtils.getWindow(this)));
 	    toolBar.add(regionsButton);
 	    toolBar.addSeparator();
-
-	    // etiqueta Steps
-	    toolBar.add(new JLabel("Steps:"));
-	    // Spinner para pasos
-	    stepsSpinner = new JSpinner();
-	    stepsSpinner.setToolTipText("Simulation steps");
-	    stepsSpinner.setValue(1);
-	    toolBar.add(stepsSpinner);
-	    toolBar.addSeparator();
-
-	    // etiqueta Delta-Time
-	    toolBar.add(new JLabel("Delta-Time:"));
-	    // dt
-	    deltaTimeField = new JTextField(5);
-	    deltaTimeField.setToolTipText("Delta-time (seconds)");
-	    deltaTimeField.setText(String.valueOf(Main.deltaTime));
-	    toolBar.add(deltaTimeField);
-	    toolBar.addSeparator();
+	    
 
 	    // Run
 	    runButton = new JButton();
-	    runButton.setToolTipText("Run simulation");
+	    runButton.setToolTipText("Run the simulator");
 	    runButton.setIcon(new ImageIcon(getClass().getClassLoader().getResource("icons/run.png")));
 	    runButton.addActionListener(e -> runSimulation());
 	    toolBar.add(runButton);
@@ -112,18 +94,39 @@ class ControlPanel extends JPanel {
 
 	    // Stop 
 	    stopButton = new JButton();
-	    stopButton.setToolTipText("Stop simulation");
+	    stopButton.setToolTipText("Stop the simulator");
 	    stopButton.setIcon(new ImageIcon(getClass().getClassLoader().getResource("icons/stop.png")));
-	    stopButton.setEnabled(false);
+	    stopButton.setEnabled(!stopped);
 	    stopButton.addActionListener(e -> stopped = true);
 	    toolBar.add(stopButton);
 	    toolBar.addSeparator();
+
+	    // etiqueta Steps
+	    toolBar.add(new JLabel("Steps:"));
+	    // Spinner para pasos
+	    stepsSpinner = new JSpinner(new SpinnerNumberModel(10000, 1, 10000, 100)); //usamos spinnernumbermodel para establecer limites, iniciarlo a 10.000 y que cada paso sume o reste 100
+	    stepsSpinner.setPreferredSize(new Dimension(80, 25));
+	    stepsSpinner.setToolTipText("Simulation steps to run 1-10000");
+	    stepsSpinner.setValue(10000);
+	    toolBar.add(stepsSpinner);
+	    toolBar.addSeparator();
+	    
+
+	    // etiqueta Delta-Time
+	    toolBar.add(new JLabel("Delta-Time:"));
+	    // dt
+	    deltaTimeField = new JTextField(5);
+	    deltaTimeField.setToolTipText("Real time (seconds) corresponding to a step");
+	    deltaTimeField.setText(String.valueOf(Main.deltaTime));
+	    toolBar.add(deltaTimeField);
+	    toolBar.addSeparator();
+
       
 	    // Quit Button
-	    this.toolBar.add(Box.createGlue()); // this aligns the button to the right
+	    this.toolBar.add(Box.createGlue());
 	    this.toolBar.addSeparator();
 	    this.quitButton = new JButton();
-	    this.quitButton.setToolTipText("Quit");
+	    this.quitButton.setToolTipText("Exit");
 	    // TODO cargar la imagen como un recurso usando el ClassLoader y NO usando una ruta absoluta o relativa
 	    quitButton.setIcon(new ImageIcon(getClass().getClassLoader().getResource("icons/exit.png")));
 	    this.quitButton.addActionListener((e) -> ViewUtils.quit(this));
@@ -133,7 +136,7 @@ class ControlPanel extends JPanel {
 	    // abre en la carpeta de ejemplos puedes usar:
 	    //
 	    fc = new JFileChooser();
-	   this.fc.setCurrentDirectory(new File(System.getProperty("user.dir") + "/resources/examples"));
+	    this.fc.setCurrentDirectory(new File(System.getProperty("user.dir") + "/src/main/resources/examples"));
 
 	    // TODO Inicializar this.changeRegionsDialog con instancias del diálogo de cambio
 	    // de regiones
@@ -144,7 +147,7 @@ class ControlPanel extends JPanel {
 	  private void openFile() {
         int result = fc.showOpenDialog(ViewUtils.getWindow(this));
         if (result == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = fc.getSelectedFile();//obtiene archivo seleccionado
             try (InputStream is = new FileInputStream(file)) {
                 JSONObject data = new JSONObject(new JSONTokener(is));
                 int w = data.getInt("width");
@@ -183,7 +186,7 @@ class ControlPanel extends JPanel {
         if (n > 0 && !this.stopped) {
             try {
                 this.ctrl.advance(dt);
-                SwingUtilities.invokeLater(() -> runSim(n - 1, dt));
+                SwingUtilities.invokeLater(() -> runSim(n - 1, dt));//se programa la siguiente llamada para no bloquear la gui
             } catch (Exception e) {
                 // TODO llamar a ViewUtils.showErrorMsg con el mensaje de error que corresponda
                 ViewUtils.showErrorMsg(this, "Simulation error: " + e.getMessage());
@@ -193,6 +196,7 @@ class ControlPanel extends JPanel {
                 regionsButton.setEnabled(true);
                 runButton.setEnabled(true);
                 stopButton.setEnabled(false);
+                
                 this.stopped = true;
             }
         } else {

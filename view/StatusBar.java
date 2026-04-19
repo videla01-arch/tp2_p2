@@ -32,7 +32,7 @@ class StatusBar extends JPanel implements EcoSysObserver {
 
     private void initGUI() {
         this.setLayout(new FlowLayout(FlowLayout.LEFT));
-        this.setBorder(BorderFactory.createBevelBorder(1));
+        this.setBorder(BorderFactory.createBevelBorder(1));//borde en relieve
 
         timeLabel = new JLabel("Time: 0.000");
         this.add(timeLabel);
@@ -42,7 +42,7 @@ class StatusBar extends JPanel implements EcoSysObserver {
         this.add(animalsLabel);
         this.add(createSeparator());
 
-        dimensionsLabel = new JLabel("Dimension: 0 x 0 0 x 0");
+        dimensionsLabel = new JLabel("Dimension: 0x0 0x0");
         this.add(dimensionsLabel);
     }
 
@@ -59,9 +59,9 @@ class StatusBar extends JPanel implements EcoSysObserver {
         int height = map.getHeight();
         int cols = map.getCols();
         int rows = map.getRows();
-        timeLabel.setText(String.format("Time: %.3f", time));
-        animalsLabel.setText("Animals: " + numAnimals);
-        dimensionsLabel.setText(String.format("Dimension: %d x %d %d x %d", width, height, cols, rows));
+        timeLabel.setText(String.format("Time: %.3f", time));//formateo con tres decimales
+        animalsLabel.setText("Total Animals: " + numAnimals);
+        dimensionsLabel.setText(String.format("Dimension: %dx%d %dx%d", width, height, cols, rows));
     }
 
     @Override

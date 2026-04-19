@@ -11,9 +11,9 @@ import javax.swing.JPanel;
 
 import simulator.control.Controller;
 
-public class MainWindow extends JFrame {
+public class MainWindow extends JFrame {//jframe es la vnetana principal del programa
 
-	  private Controller ctrl;
+	  private Controller ctrl;//el controller funciona como intermediario entre la gui y el simulator
 
 	  public MainWindow(Controller ctrl) {
 	    super("[ECOSYSTEM SIMULATOR]");
@@ -26,15 +26,15 @@ public class MainWindow extends JFrame {
 	    setContentPane(mainPanel);
 
 	    // TODO crear ControlPanel y añadirlo en PAGE_START de mainPanel
-	    ControlPanel controlPanel = new ControlPanel(ctrl);
+	    ControlPanel controlPanel = new ControlPanel(ctrl); //barra de botones en la parte superior
         mainPanel.add(controlPanel, BorderLayout.PAGE_START);
 
 	    // TODO crear StatusBar y añadirlo en PAGE_END de mainPanel
-        StatusBar statusBar = new StatusBar(ctrl);
+        StatusBar statusBar = new StatusBar(ctrl);//barra inferior que mostrara los animales, el tiempo y las dimensiones
         mainPanel.add(statusBar, BorderLayout.PAGE_END);
 	    // Definición del panel de tablas (usa un BoxLayout vertical)
 	    JPanel contentPanel = new JPanel();
-	    contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+	    contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS)); //Y_AXIS apila los componentes verticalmente
 	    mainPanel.add(contentPanel, BorderLayout.CENTER);
 
 	    // TODO crear la tabla de especies y añadirla a contentPanel.

@@ -184,7 +184,7 @@ public class RegionManager implements AnimalMapView {
         return new RegionIterator();
     }
 	
-	private class RegionIterator implements Iterator<MapInfo.RegionData>{
+	private class RegionIterator implements Iterator<MapInfo.RegionData>{ //usamos el iterador para acceder a las regiones desde la gui
 		private int col=0;
 		private int row=0;
 		
@@ -198,7 +198,7 @@ public class RegionManager implements AnimalMapView {
 			// TODO Auto-generated method stub
 			if(!hasNext())throw new NoSuchElementException();
 			MapInfo.RegionData data = new MapInfo.RegionData(row,col,regions[row][col]);
-			col++;
+			col++;//recorremos por filas
 			if(col>=cols) {
 				col=0;
 				row++;

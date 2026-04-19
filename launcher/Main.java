@@ -254,8 +254,8 @@ public class Main {
 	    //declaramos valores previos por si no los hay
 		int width = 800;
 	    int height = 600;
-	    int cols = 20;
-	    int rows = 15;
+	    int cols = 15;
+	    int rows = 20;
 	    Controller ctrl = null;
 
 	    if (inFile != null) {
